@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lua Godmode Scripts</title>
+    <meta name="description" content="Ready-to-use Lua godmode scripts for Roblox and Garry's Mod" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <header class="container">
+      <h1>Lua Godmode Scripts</h1>
+      <p class="lead">??????? Lua ?????????????????? (God Mode) ???????????</p>
+    </header>
+
+    <main class="container card">
+      <nav class="tabs" role="tablist" aria-label="Lua targets">
+        <button class="tab active" data-tab="roblox" role="tab" aria-selected="true">Roblox</button>
+        <button class="tab" data-tab="gmod" role="tab" aria-selected="false">Garry's Mod</button>
+      </nav>
+
+      <section class="panel active" id="panel-roblox" role="tabpanel" aria-labelledby="roblox">
+        <div class="panel-header">
+          <div>
+            <h2>Roblox LocalScript God Mode</h2>
+            <p class="muted">????? LocalScript (???? StarterPlayerScripts) ?????????????????????? Client</p>
+          </div>
+          <div class="actions">
+            <button data-action="copy" data-target="code-roblox" class="btn">Copy</button>
+            <button data-action="download" data-target="code-roblox" data-filename="roblox_godmode.lua" class="btn btn-primary">Download</button>
+          </div>
+        </div>
+        <pre class="code-block"><code id="code-roblox">-- Roblox LocalScript: God Mode (Client-side)
+-- Place as a LocalScript under StarterPlayerScripts or run via executor.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local localPlayer = Players.LocalPlayer
+
+local godmodeEnabled = true
+local heartbeatConn = nil
+local healthConn = nil
+
+local function getHumanoid()
+    local character = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid")
+    return humanoid
+end
+
+local function maintain()
+    if not godmodeEnabled then return end
+    local humanoid = getHumanoid()
+    if not humanoid then return end
+
+    if humanoid.MaxHealth < 1e9 then
+        humanoid.MaxHealth = 1e9
+    end
+    if humanoid.Health < humanoid.MaxHealth then
+        humanoid.Health = humanoid.MaxHealth
+    end
+
+    humanoid.BreakJointsOnDeath = false
+    pcall(function()
+        humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+    end)
+end
+
+local function enableGodMode()
+    if godmodeEnabled then return end
+    godmodeEnabled = true
+    local humanoid = getHumanoid()
+    if healthConn then healthConn:Disconnect() end
+    healthConn = humanoid.HealthChanged:Connect(function()
+        if godmodeEnabled and humanoid.Health < humanoid.MaxHealth then
+            humanoid.Health = humanoid.MaxHealth
+        end
+    end)
+    if not heartbeatConn then
+        heartbeatConn = RunService.Heartbeat:Connect(maintain)
+    end
+end
+
+local function disableGodMode()
+    if not godmodeEnabled then return end
+    godmodeEnabled = false
+    if heartbeatConn then heartbeatConn:Disconnect(); heartbeatConn = nil end
+    if healthConn then healthConn:Disconnect(); healthConn = nil end
+    local humanoid = getHumanoid()
+    pcall(function()
+        humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+    end)
+end
+
+-- Auto-enable on load
+maintain()
+if not heartbeatConn then
+    heartbeatConn = RunService.Heartbeat:Connect(maintain)
+end
+
+-- Expose toggles if required by other scripts
+_G.RobloxGodMode = { enable = enableGodMode, disable = disableGodMode }
+</code></pre>
+      </section>
+
+      <section class="panel" id="panel-gmod" role="tabpanel" aria-labelledby="gmod">
+        <div class="panel-header">
+          <div>
+            <h2>Garry's Mod God Mode</h2>
+            <p class="muted">????????????????? Server ??? Singleplayer</p>
+          </div>
+          <div class="actions">
+            <button data-action="copy" data-target="code-gmod" class="btn">Copy</button>
+            <button data-action="download" data-target="code-gmod" data-filename="gmod_godmode.lua" class="btn btn-primary">Download</button>
+          </div>
+        </div>
+        <pre class="code-block"><code id="code-gmod">-- Garry's Mod: God Mode
+-- Save as lua/autorun/server/godmode.lua on a server, or run in SP.
+
+if SERVER then
+    util.AddNetworkString("gm_god_toggle")
+end
+
+local gm_enabled = true
+
+local function applyGod(ply)
+    if IsValid(ply) then
+        ply:GodEnable()
+    end
+end
+
+hook.Add("PlayerSpawn", "gm_auto_god", function(ply)
+    if gm_enabled then
+        applyGod(ply)
+    end
+end)
+
+concommand.Add("gm_god_on", function(ply)
+    gm_enabled = true
+    if IsValid(ply) then ply:GodEnable() end
+end)
+
+concommand.Add("gm_god_off", function(ply)
+    gm_enabled = false
+    if IsValid(ply) then ply:GodDisable() end
+end)
+
+concommand.Add("gm_god_toggle", function(ply)
+    gm_enabled = not gm_enabled
+    if IsValid(ply) then
+        if gm_enabled then ply:GodEnable() else ply:GodDisable() end
+    end
+end)
+</code></pre>
+      </section>
+
+      <footer class="footer">
+        <p class="muted">????????: ??????/??????????????????????????? ???????????????????????????</p>
+      </footer>
+    </main>
+
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
